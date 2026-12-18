@@ -1,6 +1,10 @@
+
 #!/usr/bin/env python3
+import signal
+
 import rclpy
 from rclpy.action import ActionClient
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
@@ -83,13 +87,29 @@ class GoalToPlanBridge(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = GoalToPlanBridge()
+
+    # 在 rclpy.init() 之后注册信号处理，同时接管 SIGINT 和 SIGTERM，
+    # 避免退出时信号竞争或只处理了 KeyboardInterrupt 导致残留
+    stop_requested = False
+
+    def _handle_signal(signum, frame):
+        nonlocal stop_requested
+        stop_requested = True
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    signal.signal(signal.SIGTERM, _handle_signal)
+
     try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
+        while rclpy.ok() and not stop_requested:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        if rclpy.ok():
+            node.get_logger().info('GoalToPlanBridge shutting down cleanly.')
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

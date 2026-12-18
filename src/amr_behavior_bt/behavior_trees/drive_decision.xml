@@ -1,0 +1,19 @@
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <ReactiveFallback name="DrivingDecision">
+      <Sequence name="EmergencyBranch">
+        <IsEmergencyStop />
+        <ActionEmergencyStop state_out="{bt_state}" />
+      </Sequence>
+      <Sequence name="OvertakeBranch">
+        <CanOvertake />
+        <ActionFollowTheGap state_out="{bt_state}" />
+      </Sequence>
+      <Sequence name="FollowBranch">
+        <ShouldFollow />
+        <ActionFollowLead state_out="{bt_state}" />
+      </Sequence>
+      <ActionCruise state_out="{bt_state}" />
+    </ReactiveFallback>
+  </BehaviorTree>
+</root>
