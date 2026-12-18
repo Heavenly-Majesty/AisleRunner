@@ -17,7 +17,11 @@ def generate_launch_description():
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
 
     # 1. 启动无界面 Gazebo 服务端（沿用障碍物测试场地）
-    world_path = os.path.join(pkg_tb3_gazebo, 'worlds', 'turtlebot3_world.world')
+    world_path = os.path.join(
+    get_package_share_directory('amr_bringup'),
+    'worlds',
+    'warehouse_12x10.world',
+    )
     gzserver = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_gazebo_ros, 'launch', 'gzserver.launch.py')

@@ -1,0 +1,170 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="warehouse_12x10">
+    <!-- 适配 OrbStack/MacBook Air 的物理步长，减少仿真时钟抖动 -->
+    <physics type="ode">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- 四周外墙：内部净空 12.0m (x: -6~+6) x 10.0m (y: -5~+5) -->
+    <model name="outer_walls">
+      <static>true</static>
+      <link name="north_wall">
+        <pose>0 5.10 1.0 0 0 0</pose>
+        <collision name="c"><geometry><box><size>12.40 0.20 2.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>12.40 0.20 2.00</size></box></geometry>
+          <material><ambient>0.72 0.74 0.76 1</ambient><diffuse>0.72 0.74 0.76 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="south_wall">
+        <pose>0 -5.10 1.0 0 0 0</pose>
+        <collision name="c"><geometry><box><size>12.40 0.20 2.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>12.40 0.20 2.00</size></box></geometry>
+          <material><ambient>0.72 0.74 0.76 1</ambient><diffuse>0.72 0.74 0.76 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="west_wall">
+        <pose>-6.10 0 1.0 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.20 10.00 2.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.20 10.00 2.00</size></box></geometry>
+          <material><ambient>0.72 0.74 0.76 1</ambient><diffuse>0.72 0.74 0.76 1</diffuse></material>
+        </visual>
+      </link>
+      <link name="east_wall">
+        <pose>6.10 0 1.0 0 0 0</pose>
+        <collision name="c"><geometry><box><size>0.20 10.00 2.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.20 10.00 2.00</size></box></geometry>
+          <material><ambient>0.72 0.74 0.76 1</ambient><diffuse>0.72 0.74 0.76 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 南排错位货架（通道缺口 x: +0.40 ~ +2.50，宽 2.10m） -->
+    <model name="rack_s1">
+      <static>true</static>
+      <pose>-1.50 -2.00 0.90 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>3.80 0.80 1.80</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>3.80 0.80 1.80</size></box></geometry>
+          <material><ambient>0.18 0.36 0.62 1</ambient><diffuse>0.18 0.36 0.62 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="rack_s2">
+      <static>true</static>
+      <pose>3.15 -2.00 0.90 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1.30 0.80 1.80</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>1.30 0.80 1.80</size></box></geometry>
+          <material><ambient>0.18 0.36 0.62 1</ambient><diffuse>0.18 0.36 0.62 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 北排错位货架（通道缺口 x: -2.00 ~ +0.20，宽 2.20m，与南排错开） -->
+    <model name="rack_n1">
+      <static>true</static>
+      <pose>-2.90 1.80 0.90 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1.80 0.80 1.80</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>1.80 0.80 1.80</size></box></geometry>
+          <material><ambient>0.82 0.42 0.14 1</ambient><diffuse>0.82 0.42 0.14 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="rack_n2">
+      <static>true</static>
+      <pose>1.90 1.80 0.90 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>3.40 0.80 1.80</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>3.40 0.80 1.80</size></box></geometry>
+          <material><ambient>0.82 0.42 0.14 1</ambient><diffuse>0.82 0.42 0.14 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 非对称特征 1：西北角 45° 斜角切墙（两端均嵌入外墙无漏缝） -->
+    <model name="bevel_nw">
+      <static>true</static>
+      <pose>-5.30 4.30 1.00 0 0 0.785398</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>2.50 0.20 2.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>2.50 0.20 2.00</size></box></geometry>
+          <material><ambient>0.55 0.57 0.60 1</ambient><diffuse>0.55 0.57 0.60 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 非对称特征 2：东北角充电停靠墩（贴墙） -->
+    <model name="dock_ne">
+      <static>true</static>
+      <pose>5.40 4.60 0.60 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1.20 0.80 1.20</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>1.20 0.80 1.20</size></box></geometry>
+          <material><ambient>0.22 0.58 0.46 1</ambient><diffuse>0.22 0.58 0.46 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 非对称特征 3：西南角分拣工作台（贴墙，东南角保持完全空旷） -->
+    <model name="station_sw">
+      <static>true</static>
+      <pose>-5.55 -4.40 0.55 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.90 1.20 1.10</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.90 1.20 1.10</size></box></geometry>
+          <material><ambient>0.46 0.40 0.62 1</ambient><diffuse>0.46 0.40 0.62 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 非对称特征 4：南墙装卸凸台 -->
+    <model name="loading_bay_south">
+      <static>true</static>
+      <pose>1.50 -4.80 0.50 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>2.00 0.40 1.00</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>2.00 0.40 1.00</size></box></geometry>
+          <material><ambient>0.75 0.62 0.20 1</ambient><diffuse>0.75 0.62 0.20 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 非对称特征 5：北墙备货台（正对北排货架缺口） -->
+    <model name="station_north">
+      <static>true</static>
+      <pose>-0.90 4.70 0.60 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>2.00 0.60 1.20</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>2.00 0.60 1.20</size></box></geometry>
+          <material><ambient>0.36 0.56 0.68 1</ambient><diffuse>0.36 0.56 0.68 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

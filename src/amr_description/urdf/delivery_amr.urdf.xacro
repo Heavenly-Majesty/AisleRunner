@@ -188,8 +188,8 @@
 
     <gazebo reference="${prefix}_wheel">
       <material>Gazebo/Black</material>
-      <mu1>0.8</mu1>
-      <mu2>0.2</mu2>
+      <mu1>0.6</mu1>
+      <mu2>0.6</mu2>
     </gazebo>
   </xacro:macro>
 
@@ -215,8 +215,8 @@
       <right_joint>rear_right_wheel_joint</right_joint>
       <wheel_separation>${wheel_separation}</wheel_separation>
       <wheel_diameter>${wheel_radius * 2}</wheel_diameter>
-      <max_wheel_torque>20.0</max_wheel_torque>
-      <max_wheel_acceleration>1.5</max_wheel_acceleration>
+      <max_wheel_torque>8.0</max_wheel_torque>
+      <max_wheel_acceleration>10.0</max_wheel_acceleration>
       <command_topic>cmd_vel</command_topic>
       <publish_odom>true</publish_odom>
       <publish_odom_tf>true</publish_odom_tf>
