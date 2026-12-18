@@ -1,3 +1,4 @@
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -21,6 +22,8 @@ using namespace std::chrono_literals;
 
 namespace amr_controller {
 
+constexpr double kRadToDeg = 57.29577951308232;
+
 struct Pose2D {
   double x{0.0};
   double y{0.0};
@@ -41,18 +44,19 @@ public:
     this->declare_parameter<std::string>("cmd_vel_topic", "/cmd_vel");
     this->declare_parameter<double>("control_frequency", 25.0);
 
-    // 针对室内 S 弯优化的前视距离与动力学参数
-    this->declare_parameter<double>("min_lookahead_dist", 0.28);
-    this->declare_parameter<double>("max_lookahead_dist", 0.75);
-    this->declare_parameter<double>("lookahead_speed_gain", 0.45);
-    this->declare_parameter<double>("goal_tolerance", 0.12);
+    // 针对 12m x 10m 仓库与四轮差速底盘标定的跟踪与动力学参数
+    this->declare_parameter<double>("min_lookahead_dist", 0.30);
+    this->declare_parameter<double>("max_lookahead_dist", 0.48);
+    this->declare_parameter<double>("lookahead_speed_gain", 0.35);
+    this->declare_parameter<double>("goal_tolerance", 0.18);
 
-    this->declare_parameter<double>("max_linear_vel", 0.55);
-    this->declare_parameter<double>("min_linear_vel", 0.12);
+    this->declare_parameter<double>("max_linear_vel", 0.35);
+    this->declare_parameter<double>("min_linear_vel", 0.08);
     this->declare_parameter<double>("max_angular_vel", 1.20);
+    this->declare_parameter<double>("max_angular_accel", 6.00);
     this->declare_parameter<double>("max_lateral_accel", 0.35);
     this->declare_parameter<double>("max_linear_accel", 0.50);
-    this->declare_parameter<double>("max_linear_decel", 0.90);
+    this->declare_parameter<double>("max_linear_decel", 0.85);
 
     loadParameters();
 
@@ -74,8 +78,8 @@ public:
         [this]() { controlLoop(); });
 
     RCLCPP_INFO(this->get_logger(),
-                "Pure Pursuit Controller ready (freq=%.1fHz, max_v=%.2fm/s)",
-                control_freq_, max_linear_vel_);
+                "Pure Pursuit Controller ready (freq=%.1fHz, max_v=%.2fm/s, max_dw=%.1frad/s^2)",
+                control_freq_, max_linear_vel_, max_angular_accel_);
   }
 
 private:
@@ -93,6 +97,7 @@ private:
     max_linear_vel_ = this->get_parameter("max_linear_vel").as_double();
     min_linear_vel_ = this->get_parameter("min_linear_vel").as_double();
     max_angular_vel_ = this->get_parameter("max_angular_vel").as_double();
+    max_angular_accel_ = this->get_parameter("max_angular_accel").as_double();
     max_lateral_accel_ = this->get_parameter("max_lateral_accel").as_double();
     max_linear_accel_ = this->get_parameter("max_linear_accel").as_double();
     max_linear_decel_ = this->get_parameter("max_linear_decel").as_double();
@@ -102,6 +107,11 @@ private:
     if (msg->poses.empty()) {
       RCLCPP_WARN(this->get_logger(), "Received empty path, stopping robot.");
       current_path_.reset();
+      closest_idx_ = 0;
+      goal_reached_ = false;
+      aligning_heading_ = false;
+      align_spin_dir_ = 0.0;
+      first_tracking_tick_ = false;
       publishZeroVelocity();
       return;
     }
@@ -121,6 +131,8 @@ private:
     closest_idx_ = 0;
     goal_reached_ = false;
     aligning_heading_ = false;
+    align_spin_dir_ = 0.0;
+    first_tracking_tick_ = true;
     RCLCPP_INFO(this->get_logger(),
                 "New path received: %zu waypoints in frame '%s'",
                 current_path_->poses.size(),
@@ -163,15 +175,22 @@ private:
     const double dist_to_goal = std::hypot(goal_pt.x - robot.x, goal_pt.y - robot.y);
     if (dist_to_goal <= goal_tolerance_) {
       goal_reached_ = true;
+      aligning_heading_ = false;
+      align_spin_dir_ = 0.0;
       publishZeroVelocity();
       RCLCPP_INFO(this->get_logger(), "Goal reached! Final position error: %.3f m",
                   dist_to_goal);
       return;
     }
 
-    // 2. 局部单调前向搜索最近点（限制窗口为 +15，防止跨弯跳变）
+    // 2. 局部单调前向搜索最近点（首帧搜前 60 点，平时搜 +40 点，偏离大时扩至 +80 点）
+    size_t search_end = std::min(poses.size(), closest_idx_ + 40);
+    if (first_tracking_tick_) {
+      closest_idx_ = 0;
+      search_end = std::min(poses.size(), static_cast<size_t>(60));
+      first_tracking_tick_ = false;
+    }
     double min_dist_sq = std::numeric_limits<double>::max();
-    const size_t search_end = std::min(poses.size(), closest_idx_ + 15);
     for (size_t i = closest_idx_; i < search_end; ++i) {
       const double dx = poses[i].pose.position.x - robot.x;
       const double dy = poses[i].pose.position.y - robot.y;
@@ -180,6 +199,24 @@ private:
         min_dist_sq = d_sq;
         closest_idx_ = i;
       }
+    }
+    if (min_dist_sq > 0.36 && search_end < poses.size()) {
+      const size_t ext_end = std::min(poses.size(), closest_idx_ + 80);
+      for (size_t i = search_end; i < ext_end; ++i) {
+        const double dx = poses[i].pose.position.x - robot.x;
+        const double dy = poses[i].pose.position.y - robot.y;
+        const double d_sq = dx * dx + dy * dy;
+        if (d_sq < min_dist_sq) {
+          min_dist_sq = d_sq;
+          closest_idx_ = i;
+        }
+      }
+    }
+    if (min_dist_sq > 0.64) {
+      RCLCPP_WARN_THROTTLE(
+          this->get_logger(), *this->get_clock(), 1500,
+          "Robot is %.2f m off the planned path (check AMCL localization).",
+          std::sqrt(min_dist_sq));
     }
 
     // 3. 计算速度自适应前视距离，并定位前视目标点索引
@@ -213,25 +250,54 @@ private:
       return;
     }
 
-    // 5. 带迟滞（Schmitt Trigger）的大航向角原地对准，消除零点左右震荡
+    const double dt = 1.0 / control_freq_;
+    const double max_dw = max_angular_accel_ * dt;
+
+    // 5. 带迟滞与 ±180° 锁向的大航向角原地对准（车头对正后再起步，防横着冲出轨道）
     const double heading_err = std::atan2(local_y, local_x);
-    constexpr double kAlignEnterRad = 1.83;  // > 105 度进入原地对准
-    constexpr double kAlignExitRad = 1.15;   // < 66 度退出原地对准
+    constexpr double kAlignEnterRad = 1.05;  // > 60 度进入原地对准
+    constexpr double kAlignExitRad = 0.45;   // < 26 度退出原地对准
+    constexpr double kSeamLockRad = 2.60;    // > 149 度锁定旋转方向，防正后方左右横跳
     if (std::abs(heading_err) > kAlignEnterRad) {
+      if (!aligning_heading_) {
+        align_spin_dir_ = (heading_err >= 0.0) ? 1.0 : -1.0;
+        RCLCPP_INFO(this->get_logger(),
+                    "Entering in-place heading alignment (err=%.1f deg)",
+                    heading_err * kRadToDeg);
+      }
       aligning_heading_ = true;
     } else if (std::abs(heading_err) < kAlignExitRad) {
+      if (aligning_heading_) {
+        RCLCPP_INFO(this->get_logger(),
+                    "Exiting heading alignment (err=%.1f deg)",
+                    heading_err * kRadToDeg);
+      }
       aligning_heading_ = false;
+      align_spin_dir_ = 0.0;
     }
 
     if (aligning_heading_) {
-      const double spin_w =
-          std::clamp(1.4 * heading_err, -max_angular_vel_, max_angular_vel_);
-      publishCommand(0.0, spin_w);
+      const double v_cmd =
+          std::max(0.0, last_linear_vel_ - max_linear_decel_ * dt);
+      const double max_spin = 0.55;
+      double desired_spin_w = 0.0;
+      if (std::abs(heading_err) > kSeamLockRad && align_spin_dir_ != 0.0) {
+        desired_spin_w = align_spin_dir_ * max_spin;
+      } else {
+        desired_spin_w = std::clamp(1.1 * heading_err, -max_spin, max_spin);
+        if (std::abs(desired_spin_w) > 0.05) {
+          align_spin_dir_ = (desired_spin_w >= 0.0) ? 1.0 : -1.0;
+        }
+      }
+      const double w_cmd = std::clamp(
+          desired_spin_w, last_angular_vel_ - max_dw, last_angular_vel_ + max_dw);
+      publishCommand(v_cmd, w_cmd);
       return;
     }
 
     // 6. Pure Pursuit 跟踪曲率与前视视界内最大曲率预测（弯前预减速）
-    const double curvature = (2.0 * local_y) / chord_sq;
+    const double eff_chord_sq = std::max(chord_sq, min_ld_ * min_ld_);
+    const double curvature = (2.0 * local_y) / eff_chord_sq;
     double peak_curvature = std::abs(curvature);
     for (size_t k = closest_idx_ + 1; k <= target_idx; ++k) {
       const double kx = poses[k].pose.position.x - robot.x;
@@ -239,7 +305,7 @@ private:
       const double lx = cos_yaw * kx + sin_yaw * ky;
       const double ly = -sin_yaw * kx + cos_yaw * ky;
       const double d2 = lx * lx + ly * ly;
-      if (lx > 0.05 && d2 > 0.04) {
+      if (lx > 0.10 && d2 > min_ld_ * min_ld_) {
         peak_curvature = std::max(peak_curvature, std::abs((2.0 * ly) / d2));
       }
     }
@@ -252,7 +318,7 @@ private:
     }
 
     // (b) 终点平滑减速斜坡
-    constexpr double kDecelHorizon = 0.8;
+    constexpr double kDecelHorizon = 0.80;
     if (dist_to_goal < kDecelHorizon) {
       const double v_approach = max_linear_vel_ * (dist_to_goal / kDecelHorizon);
       target_v = std::min(target_v, std::max(min_linear_vel_, v_approach));
@@ -260,18 +326,26 @@ private:
     target_v = std::clamp(target_v, min_linear_vel_, max_linear_vel_);
 
     // (c) 线性加减速限幅
-    const double dt = 1.0 / control_freq_;
     if (target_v > last_linear_vel_) {
       target_v = std::min(target_v, last_linear_vel_ + max_linear_accel_ * dt);
     } else {
       target_v = std::max(target_v, last_linear_vel_ - max_linear_decel_ * dt);
     }
 
-    // (d) 角速度饱和与曲率保持缩放
-    double target_w = target_v * curvature;
-    if (std::abs(target_w) > max_angular_vel_) {
-      target_w = std::copysign(max_angular_vel_, target_w);
-      target_v = std::abs(target_w) / std::abs(curvature);
+    // (d) 角速度饱和、曲率保持缩放及角加速度平滑
+    double desired_w = target_v * curvature;
+    if (std::abs(desired_w) > max_angular_vel_) {
+      desired_w = std::copysign(max_angular_vel_, desired_w);
+      target_v = std::abs(desired_w) / std::abs(curvature);
+    }
+    const double target_w = std::clamp(
+        desired_w, last_angular_vel_ - max_dw, last_angular_vel_ + max_dw);
+
+    // 若角速度尚未追上弯道目标值（或正处于转向反转过程），同步压低线速度防甩出轨道
+    if (std::abs(curvature) > 0.8 &&
+        (desired_w * target_w < 0.0 || std::abs(desired_w - target_w) > 0.20)) {
+      const double safe_v = std::min(target_v, std::max(min_linear_vel_, 0.12));
+      target_v = std::max(safe_v, last_linear_vel_ - 2.0 * max_linear_decel_ * dt);
     }
 
     publishCommand(target_v, target_w);
@@ -283,6 +357,7 @@ private:
     cmd.angular.z = angular_z;
     cmd_vel_pub_->publish(cmd);
     last_linear_vel_ = linear_x;
+    last_angular_vel_ = angular_z;
   }
 
   void publishZeroVelocity() {
@@ -322,22 +397,26 @@ private:
   size_t closest_idx_{0};
   bool goal_reached_{false};
   bool aligning_heading_{false};
+  bool first_tracking_tick_{false};
+  double align_spin_dir_{0.0};
   double last_linear_vel_{0.0};
+  double last_angular_vel_{0.0};
 
   std::string base_frame_;
   std::string plan_topic_;
   std::string cmd_vel_topic_;
   double control_freq_{25.0};
-  double min_ld_{0.28};
-  double max_ld_{0.75};
-  double ld_gain_{0.45};
-  double goal_tolerance_{0.12};
-  double max_linear_vel_{0.55};
-  double min_linear_vel_{0.12};
+  double min_ld_{0.30};
+  double max_ld_{0.60};
+  double ld_gain_{0.35};
+  double goal_tolerance_{0.18};
+  double max_linear_vel_{0.40};
+  double min_linear_vel_{0.08};
   double max_angular_vel_{1.20};
+  double max_angular_accel_{6.00};
   double max_lateral_accel_{0.35};
   double max_linear_accel_{0.50};
-  double max_linear_decel_{0.90};
+  double max_linear_decel_{0.85};
 };
 
 }  // namespace amr_controller
