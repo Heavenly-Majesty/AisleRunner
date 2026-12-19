@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AMR v3.0 调度控制台</title>
+<style>
+  :root {
+    --bg: #0f141b;
+    --panel: #171e28;
+    --panel-2: #1e2733;
+    --border: #2a3646;
+    --text: #e6edf5;
+    --muted: #8fa0b5;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --info: #38bdf8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand span { color: var(--info); font-weight: 500; font-size: 13px; margin-left: 8px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    font-family: var(--mono);
+  }
+  .badge.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
+  .badge.warn { border-color: rgba(245,158,11,0.45); color: #fcd34d; background: rgba(245,158,11,0.12); }
+  .badge.danger { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.16); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 32px; display: grid; gap: 16px; }
+  .top-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .top-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .muted { color: var(--muted); font-size: 12px; }
+
+  .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: var(--panel-2);
+  }
+  .fieldset-title {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px;
+  }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  input {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #0d1218;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+
+  button {
+    cursor: pointer;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+    padding: 7px 12px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #263141; border-color: #3d4f66; }
+  button.sm { font-size: 11px; padding: 3px 8px; }
+  button.primary {
+    width: 100%;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    padding: 9px 14px;
+    margin-top: 6px;
+  }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger {
+    background: rgba(239,68,68,0.16);
+    border-color: rgba(239,68,68,0.5);
+    color: #fca5a5;
+    font-weight: 600;
+  }
+  button.danger:hover { background: rgba(239,68,68,0.28); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .toast {
+    margin-top: 8px;
+    font-size: 12px;
+    min-height: 18px;
+    color: var(--info);
+  }
+  .toast.err { color: #fca5a5; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-val { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .kpi-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .phases { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .phase {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: #10161e;
+  }
+  .phase.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: rgba(59,130,246,0.25);
+    font-weight: 700;
+  }
+  .phase.done { color: #86efac; border-color: rgba(34,197,94,0.4); }
+
+  .active-meta {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 6px;
+  }
+  .active-meta b { color: var(--text); }
+
+  canvas#mapCanvas {
+    width: 100%;
+    height: 220px;
+    display: block;
+    background: #0b1016;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; white-space: nowrap; }
+  td.mono { font-family: var(--mono); }
+  .table-wrap { overflow-x: auto; }
+  .status-pill {
+    font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 999px;
+    display: inline-block; border: 1px solid var(--border);
+  }
+  .st-SUCCEEDED { color: #86efac; border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); }
+  .st-RUNNING, .st-SENDING { color: #93c5fd; border-color: rgba(59,130,246,0.5); background: rgba(59,130,246,0.14); }
+  .st-CANCELING, .st-CANCELED { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+  .st-ABORTED, .st-ERROR, .st-REJECTED { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.15); }
+  .empty { color: var(--muted); font-size: 12px; padding: 10px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">AMR v3.0 调度控制台 <span>/execute_delivery · FastAPI + WebSocket</span></div>
+  <div class="badges">
+    <span id="wsBadge" class="badge warn">WS: 连接中</span>
+    <span id="srvBadge" class="badge warn">Action: 未就绪</span>
+    <span id="hbBadge" class="badge">遥测: --</span>
+    <span id="estopBadge" class="badge">AEB: --</span>
+  </div>
+</header>
+
+<main>
+  <section class="top-grid">
+    <!-- 左列：派单表单 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">派发取送货任务 (A → B)</div>
+        <button id="swapBtn" type="button" class="sm">互换 A/B</button>
+      </div>
+
+      <div id="presetRow" class="preset-row"></div>
+
+      <div style="margin-bottom:10px;">
+        <label for="taskName">任务备注（可选）</label>
+        <input id="taskName" type="text" placeholder="如：晚班 A->B 巡检搬运" maxlength="64" />
+      </div>
+
+      <div class="fieldset">
+        <div class="fieldset-title">
+          <span>取货点 (Pickup)</span>
+          <button type="button" class="sm" id="useCurPickup">取当前位姿</button>
+        </div>
+        <div class="row-3">
+          <div><label for="px">X (m)</label><input id="px" type="number" step="0.05" value="1.5" /></div>
+          <div><label for="py">Y (m)</label><input id="py" type="number" step="0.05" value="-0.5" /></div>
+          <div><label for="pyaw">Yaw (°)</label><input id="pyaw" type="number" step="5" value="0" /></div>
+        </div>
+      </div>
+
+      <div class="fieldset">
+        <div class="fieldset-title">
+          <span>送货点 (Dropoff)</span>
+          <button type="button" class="sm" id="useCurDropoff">取当前位姿</button>
+        </div>
+        <div class="row-3">
+          <div><label for="dx">X (m)</label><input id="dx" type="number" step="0.05" value="-2.0" /></div>
+          <div><label for="dy">Y (m)</label><input id="dy" type="number" step="0.05" value="-0.5" /></div>
+          <div><label for="dyaw">Yaw (°)</label><input id="dyaw" type="number" step="5" value="180" /></div>
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-bottom:8px;">
+        <div><label for="dwellSec">单站驻留 (s)</label><input id="dwellSec" type="number" min="0" max="60" step="0.5" value="2.0" /></div>
+        <div><label for="loopCount">循环圈数</label><input id="loopCount" type="number" min="1" max="50" step="1" value="1" /></div>
+      </div>
+
+      <button id="submitBtn" type="button" class="primary">加入队列并下发</button>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <!-- 右列：实时遥测 + 当前任务 + 2D 轨迹 -->
+    <div style="display:grid; gap:16px;">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">实时遥测</div>
+          <span class="muted" id="tsLabel">更新时间: --</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">BT 状态 (/bt/state)</div>
+            <div class="kpi-val" id="kBt">--</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">安全盾 (/safety_guard/state)</div>
+            <div class="kpi-val" id="kSafety">--</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">前向净空 / iTTC</div>
+            <div class="kpi-val" id="kClear">--</div>
+            <div class="kpi-sub" id="kIttc">iTTC: --</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">速度指令 (/cmd_vel)</div>
+            <div class="kpi-val" id="kVel">--</div>
+            <div class="kpi-sub" id="kWz">ω: --</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">地图位姿 (X, Y)</div>
+            <div class="kpi-val" id="kPose">--</div>
+            <div class="kpi-sub" id="kYaw">Yaw: --</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">当前任务距目标</div>
+            <div class="kpi-val" id="kDist">--</div>
+            <div class="kpi-sub" id="kLap">当前圈: --</div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border); padding-top:12px;">
+          <div class="card-head" style="margin-bottom:4px;">
+            <div class="card-title" id="activeTitle">当前任务：空闲</div>
+            <button id="cancelBtn" type="button" class="danger sm" disabled>取消当前任务</button>
+          </div>
+          <div class="phases" id="phaseBar">
+            <span class="phase" data-p="TO_PICKUP">TO_PICKUP</span>
+            <span class="phase" data-p="LOADING">LOADING</span>
+            <span class="phase" data-p="TO_DROPOFF">TO_DROPOFF</span>
+            <span class="phase" data-p="UNLOADING">UNLOADING</span>
+            <span class="phase" data-p="COMPLETED">COMPLETED</span>
+          </div>
+          <div class="active-meta" id="activeMeta">
+            <span>等待下发任务…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div class="card-title">2D 位姿与轨迹 (map 坐标系)</div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span class="muted">● 绿=取货 ● 蓝=送货 ▲ 红/白=车体</span>
+            <button id="clearTrailBtn" type="button" class="sm">清空轨迹</button>
+          </div>
+        </div>
+        <canvas id="mapCanvas" width="760" height="220"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- 队列 -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">待执行队列 (<span id="queueCount">0</span>)</div>
+      <button id="clearQueueBtn" type="button" class="sm">清空队列</button>
+    </div>
+    <div id="queueBody" class="empty">队列为空</div>
+  </section>
+
+  <!-- 历史与圈速 -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">历史任务与圈速记录 (<span id="histCount">0</span>)</div>
+    </div>
+    <div id="histBody" class="empty">暂无历史任务</div>
+  </section>
+</main>
+
+<script>
+const PHASES = ['TO_PICKUP', 'LOADING', 'TO_DROPOFF', 'UNLOADING', 'COMPLETED'];
+let latestState = null;
+let stations = [];
+let trail = [];
+let ws = null;
+let reconnectTimer = null;
+
+function esc(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function fmt(v, digits = 2, suffix = '') {
+  return (v === null || v === undefined || Number.isNaN(v)) ? '--' : Number(v).toFixed(digits) + suffix;
+}
+
+function showToast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'toast err' : 'toast';
+}
+
+function fillPose(prefix, st) {
+  document.getElementById(prefix + 'x').value = Number(st.x).toFixed(2);
+  document.getElementById(prefix + 'y').value = Number(st.y).toFixed(2);
+  document.getElementById(prefix + 'yaw').value = Number(st.yaw_deg ?? 0).toFixed(0);
+}
+
+function renderPresets() {
+  const row = document.getElementById('presetRow');
+  row.innerHTML = '';
+  stations.forEach((st) => {
+    const b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.className = 'sm';
+    b1.textContent = `取: ${st.name}`;
+    b1.onclick = () => fillPose('p', st);
+    row.appendChild(b1);
+
+    const b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.className = 'sm';
+    b2.textContent = `送: ${st.name}`;
+    b2.onclick = () => fillPose('d', st);
+    row.appendChild(b2);
+  });
+}
+
+async function loadStations() {
+  try {
+    const res = await fetch('/api/stations');
+    const data = await res.json();
+    stations = data.stations || [];
+    renderPresets();
+  } catch (e) {
+    console.warn('loadStations failed', e);
+  }
+}
+
+function useCurrentPose(prefix) {
+  const p = latestState?.telemetry?.pose;
+  if (!p || p.x === null) {
+    showToast('暂未收到 TF (map -> base_footprint) 位姿', true);
+    return;
+  }
+  fillPose(prefix, p);
+  showToast(`已填入当前位姿 (${fmt(p.x, 2)}, ${fmt(p.y, 2)})`);
+}
+
+function drawMap() {
+  const canvas = document.getElementById('mapCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(300, Math.round(rect.width * dpr));
+  const h = Math.max(180, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const pts = trail.map(t => ({ x: t.x, y: t.y }));
+  const pose = latestState?.telemetry?.pose;
+  if (pose && pose.x !== null) pts.push({ x: pose.x, y: pose.y });
+
+  const active = latestState?.active_task;
+  const pickup = active?.pickup ?? {
+    x: parseFloat(document.getElementById('px').value),
+    y: parseFloat(document.getElementById('py').value),
+  };
+  const dropoff = active?.dropoff ?? {
+    x: parseFloat(document.getElementById('dx').value),
+    y: parseFloat(document.getElementById('dy').value),
+  };
+  if (Number.isFinite(pickup.x) && Number.isFinite(pickup.y)) pts.push(pickup);
+  if (Number.isFinite(dropoff.x) && Number.isFinite(dropoff.y)) pts.push(dropoff);
+
+  let minX = -3, maxX = 3, minY = -2, maxY = 2;
+  if (pts.length > 0) {
+    minX = Math.min(...pts.map(p => p.x)) - 1.0;
+    maxX = Math.max(...pts.map(p => p.x)) + 1.0;
+    minY = Math.min(...pts.map(p => p.y)) - 1.0;
+    maxY = Math.max(...pts.map(p => p.y)) + 1.0;
+  }
+  const spanX = Math.max(maxX - minX, 2.0);
+  const spanY = Math.max(maxY - minY, 2.0);
+  const scale = Math.min((w - 40 * dpr) / spanX, (h - 32 * dpr) / spanY);
+  const midX = (minX + maxX) * 0.5;
+  const midY = (minY + maxY) * 0.5;
+  const toSX = x => w * 0.5 + (x - midX) * scale;
+  const toSY = y => h * 0.5 - (y - midY) * scale;
+
+  // 1 m 网格
+  ctx.strokeStyle = 'rgba(143,160,181,0.12)';
+  ctx.lineWidth = 1;
+  ctx.font = `${10 * dpr}px ui-monospace, monospace`;
+  ctx.fillStyle = 'rgba(143,160,181,0.5)';
+  for (let gx = Math.floor(minX); gx <= Math.ceil(maxX); gx++) {
+    const sx = toSX(gx);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+    ctx.fillText(`${gx}m`, sx + 3 * dpr, h - 5 * dpr);
+  }
+  for (let gy = Math.floor(minY); gy <= Math.ceil(maxY); gy++) {
+    const sy = toSY(gy);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+    ctx.fillText(`${gy}m`, 4 * dpr, sy - 3 * dpr);
+  }
+
+  // 轨迹线
+  if (trail.length >= 2) {
+    ctx.strokeStyle = 'rgba(56,189,248,0.75)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(toSX(trail[0].x), toSY(trail[0].y));
+    for (let i = 1; i < trail.length; i++) {
+      ctx.lineTo(toSX(trail[i].x), toSY(trail[i].y));
+    }
+    ctx.stroke();
+  }
+
+  // 取货点 (绿) / 送货点 (蓝)
+  const drawPin = (p, color, label) => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+    const sx = toSX(p.x), sy = toSY(p.y);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(sx, sy, 6 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e6edf5';
+    ctx.font = `bold ${11 * dpr}px sans-serif`;
+    ctx.fillText(label, sx + 9 * dpr, sy + 4 * dpr);
+  };
+  drawPin(pickup, '#22c55e', active ? '取货' : 'A(预览)');
+  drawPin(dropoff, '#3b82f6', active ? '送货' : 'B(预览)');
+
+  // 车体朝向三角
+  if (pose && pose.x !== null && pose.y !== null) {
+    const sx = toSX(pose.x), sy = toSY(pose.y);
+    const rad = ((pose.yaw_deg ?? 0) * Math.PI) / 180;
+    const r = 10 * dpr;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-rad);
+    ctx.fillStyle = latestState?.telemetry?.estop_active ? '#ef4444' : '#f8fafc';
+    ctx.strokeStyle = '#0f141b';
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.2, 0);
+    ctx.lineTo(-r * 0.85, -r * 0.72);
+    ctx.lineTo(-r * 0.5, 0);
+    ctx.lineTo(-r * 0.85, r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function render(state) {
+  latestState = state;
+  const tel = state.telemetry || {};
+
+  // 顶栏状态
+  const srv = document.getElementById('srvBadge');
+  srv.textContent = state.action_server_ready ? 'Action: 在线' : 'Action: 等待上线';
+  srv.className = 'badge ' + (state.action_server_ready ? 'ok' : 'warn');
+
+  const hb = document.getElementById('hbBadge');
+  if (tel.last_msg_age_sec === null || tel.last_msg_age_sec === undefined) {
+    hb.textContent = '遥测: 无信号';
+    hb.className = 'badge warn';
+  } else {
+    hb.textContent = `遥测: ${fmt(tel.last_msg_age_sec, 1, 's')}前`;
+    hb.className = 'badge ' + (tel.last_msg_age_sec < 2.0 ? 'ok' : 'warn');
+  }
+
+  const eb = document.getElementById('estopBadge');
+  if (tel.estop_active === true) {
+    eb.textContent = 'AEB: 急停锁定';
+    eb.className = 'badge danger';
+  } else if (tel.estop_active === false) {
+    eb.textContent = 'AEB: 放行';
+    eb.className = 'badge ok';
+  } else {
+    eb.textContent = `AEB: ${tel.safety_state || '--'}`;
+    eb.className = 'badge';
+  }
+
+  document.getElementById('tsLabel').textContent = `更新时间: ${state.ts || '--'}`;
+  document.getElementById('kBt').textContent = tel.bt_state || '--';
+  document.getElementById('kSafety').textContent = tel.safety_state || '--';
+  document.getElementById('kSafety').style.color =
+    tel.safety_state === 'EMERGENCY_STOP' ? '#fca5a5' :
+    tel.safety_state === 'PASS' ? '#86efac' : '';
+
+  const cl = tel.min_clearance;
+  document.getElementById('kClear').textContent =
+    cl === null || cl === undefined ? '--' : (cl >= 50 ? '无障碍' : fmt(cl, 2, ' m'));
+  document.getElementById('kIttc').textContent =
+    `iTTC: ${tel.min_ittc === null || tel.min_ittc === undefined ? '--' : (tel.min_ittc >= 50 ? '∞' : fmt(tel.min_ittc, 2, ' s'))}`;
+
+  const vel = tel.cmd_vel || {};
+  document.getElementById('kVel').textContent = fmt(vel.vx, 2, ' m/s');
+  document.getElementById('kWz').textContent = `ω: ${fmt(vel.wz, 2, ' rad/s')}`;
+
+  const pose = tel.pose;
+  if (pose && pose.x !== null) {
+    document.getElementById('kPose').textContent = `${fmt(pose.x, 2)}, ${fmt(pose.y, 2)}`;
+    document.getElementById('kYaw').textContent = `Yaw: ${fmt(pose.yaw_deg, 1, '°')}`;
+    const last = trail[trail.length - 1];
+    if (!last || Math.hypot(pose.x - last.x, pose.y - last.y) > 0.03) {
+      trail.push({ x: pose.x, y: pose.y });
+      if (trail.length > 200) trail.shift();
+    }
+  } else {
+    document.getElementById('kPose').textContent = '--';
+    document.getElementById('kYaw').textContent = 'Yaw: --';
+  }
+
+  // 当前任务卡片
+  const active = state.active_task;
+  const cancelBtn = document.getElementById('cancelBtn');
+  const activeTitle = document.getElementById('activeTitle');
+  const activeMeta = document.getElementById('activeMeta');
+  const phaseEls = document.querySelectorAll('#phaseBar .phase');
+
+  if (active) {
+    const fb = active.feedback || {};
+    const curPhase = fb.phase || active.status || '';
+    const idx = PHASES.indexOf(curPhase);
+    phaseEls.forEach((el, i) => {
+      el.className = 'phase';
+      if (i === idx) el.classList.add('active');
+      else if (idx > 0 && i < idx) el.classList.add('done');
+    });
+    activeTitle.innerHTML = `当前任务：${esc(active.name)} <span class="status-pill st-${esc(active.status)}">${esc(active.status)}</span>`;
+    cancelBtn.disabled = active.status === 'CANCELING';
+    document.getElementById('kDist').textContent =
+      fb.dist_to_target !== null && fb.dist_to_target !== undefined && fb.dist_to_target >= 0
+        ? fmt(fb.dist_to_target, 2, ' m') : '--';
+    document.getElementById('kLap').textContent =
+      `圈数: ${fb.current_loop ?? 1}/${active.loop_count} (${fmt(fb.current_lap_sec, 1, 's')})`;
+    activeMeta.innerHTML = `
+      <span>ID: <b>${esc(active.id)}</b></span>
+      <span>取货: <b>(${fmt(active.pickup.x,2)}, ${fmt(active.pickup.y,2)})</b></span>
+      <span>送货: <b>(${fmt(active.dropoff.x,2)}, ${fmt(active.dropoff.y,2)})</b></span>
+      <span>驻留: <b>${fmt(active.dwell_sec,1,'s')}</b></span>
+      <span>总耗时: <b>${fmt(fb.elapsed_sec,1,'s')}</b></span>
+    `;
+  } else {
+    phaseEls.forEach(el => el.className = 'phase');
+    activeTitle.textContent = state.queue?.length && !state.action_server_ready
+      ? '当前任务：等待 /execute_delivery 上线后自动派发'
+      : '当前任务：空闲';
+    cancelBtn.disabled = true;
+    document.getElementById('kDist').textContent = '--';
+    document.getElementById('kLap').textContent = '当前圈: --';
+    activeMeta.innerHTML = '<span>等待下发任务…</span>';
+  }
+
+  // 队列渲染
+  const queue = state.queue || [];
+  document.getElementById('queueCount').textContent = queue.length;
+  const qEl = document.getElementById('queueBody');
+  if (!queue.length) {
+    qEl.className = 'empty';
+    qEl.textContent = '队列为空';
+  } else {
+    qEl.className = 'table-wrap';
+    qEl.innerHTML = `<table><thead><tr>
+      <th>#</th><th>备注</th><th>取货 A</th><th>送货 B</th><th>驻留</th><th>圈数</th><th>入队时间</th><th>操作</th>
+    </tr></thead><tbody>${queue.map((t, i) => `<tr>
+      <td class="mono">${i + 1}</td>
+      <td>${esc(t.name)}</td>
+      <td class="mono">(${fmt(t.pickup.x,2)}, ${fmt(t.pickup.y,2)}, ${fmt(t.pickup.yaw_deg,0)}°)</td>
+      <td class="mono">(${fmt(t.dropoff.x,2)}, ${fmt(t.dropoff.y,2)}, ${fmt(t.dropoff.yaw_deg,0)}°)</td>
+      <td class="mono">${fmt(t.dwell_sec,1,'s')}</td>
+      <td class="mono">${t.loop_count}</td>
+      <td class="mono">${esc(t.created_at)}</td>
+      <td><button type="button" class="sm danger" onclick="removeQueued('${esc(t.id)}')">移除</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  }
+
+  // 历史渲染
+  const hist = state.history || [];
+  document.getElementById('histCount').textContent = hist.length;
+  const hEl = document.getElementById('histBody');
+  if (!hist.length) {
+    hEl.className = 'empty';
+    hEl.textContent = '暂无历史任务';
+  } else {
+    hEl.className = 'table-wrap';
+    hEl.innerHTML = `<table><thead><tr>
+      <th>状态</th><th>备注</th><th>完成圈数</th><th>总耗时</th><th>单圈圈速</th><th>均圈</th><th>结束时间</th><th>说明</th>
+    </tr></thead><tbody>${hist.map(h => {
+      const laps = h.lap_times_sec || [];
+      const avg = laps.length ? (laps.reduce((a, b) => a + b, 0) / laps.length) : null;
+      return `<tr>
+        <td><span class="status-pill st-${esc(h.status)}">${esc(h.status)}</span></td>
+        <td>${esc(h.name)}</td>
+        <td class="mono">${h.completed_loops ?? 0}/${h.loop_count ?? 1}</td>
+        <td class="mono">${fmt(h.total_elapsed_sec, 2, 's')}</td>
+        <td class="mono">${laps.length ? laps.map(x => fmt(x, 1, 's')).join(' / ') : '--'}</td>
+        <td class="mono">${avg !== null ? fmt(avg, 2, 's') : '--'}</td>
+        <td class="mono">${esc(h.finished_at)}</td>
+        <td>${esc(h.message)}</td>
+      </tr>`;
+    }).join('')}</tbody></table>`;
+  }
+
+  drawMap();
+}
+
+function connectWs() {
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  const badge = document.getElementById('wsBadge');
+  ws.onopen = () => {
+    badge.textContent = 'WS: 已连接';
+    badge.className = 'badge ok';
+  };
+  ws.onmessage = (ev) => {
+    try { render(JSON.parse(ev.data)); } catch (e) { console.error(e); }
+  };
+  ws.onclose = () => {
+    badge.textContent = 'WS: 断开重试中';
+    badge.className = 'badge danger';
+    reconnectTimer = setTimeout(connectWs, 1500);
+  };
+  ws.onerror = () => ws.close();
+}
+
+async function submitTask() {
+  const payload = {
+    name: document.getElementById('taskName').value.trim(),
+    pickup: {
+      x: parseFloat(document.getElementById('px').value),
+      y: parseFloat(document.getElementById('py').value),
+      yaw_deg: parseFloat(document.getElementById('pyaw').value) || 0,
+    },
+    dropoff: {
+      x: parseFloat(document.getElementById('dx').value),
+      y: parseFloat(document.getElementById('dy').value),
+      yaw_deg: parseFloat(document.getElementById('dyaw').value) || 0,
+    },
+    dwell_sec: parseFloat(document.getElementById('dwellSec').value),
+    loop_count: parseInt(document.getElementById('loopCount').value, 10),
+  };
+  if ([payload.pickup.x, payload.pickup.y, payload.dropoff.x, payload.dropoff.y, payload.dwell_sec, payload.loop_count].some(Number.isNaN)) {
+    showToast('请检查坐标、驻留时间和圈数输入', true);
+    return;
+  }
+  try {
+    const res = await fetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(data.detail ? JSON.stringify(data.detail) : '提交失败', true);
+      return;
+    }
+    showToast(`已入队 #${data.task.id}（队列位置 ${data.queue_position}）`);
+    document.getElementById('taskName').value = '';
+  } catch (e) {
+    showToast('网络请求失败: ' + e.message, true);
+  }
+}
+
+async function cancelActive() {
+  try {
+    const res = await fetch('/api/tasks/cancel', { method: 'POST' });
+    const data = await res.json();
+    showToast(res.ok ? `已发送取消指令 (#${data.task_id})` : (data.detail || '取消失败'), !res.ok);
+  } catch (e) {
+    showToast('取消请求失败: ' + e.message, true);
+  }
+}
+
+async function removeQueued(id) {
+  const res = await fetch(`/api/tasks/queue/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!res.ok) showToast('移除失败（可能已开始执行）', true);
+}
+
+async function clearQueue() {
+  const res = await fetch('/api/tasks/queue/clear', { method: 'POST' });
+  const data = await res.json();
+  showToast(`已清空 ${data.removed ?? 0} 条待执行任务`);
+}
+
+document.getElementById('submitBtn').onclick = submitTask;
+document.getElementById('cancelBtn').onclick = cancelActive;
+document.getElementById('clearQueueBtn').onclick = clearQueue;
+document.getElementById('useCurPickup').onclick = () => useCurrentPose('p');
+document.getElementById('useCurDropoff').onclick = () => useCurrentPose('d');
+document.getElementById('clearTrailBtn').onclick = () => { trail = []; drawMap(); };
+document.getElementById('swapBtn').onclick = () => {
+  const ids = [['px','dx'],['py','dy'],['pyaw','dyaw']];
+  ids.forEach(([a, b]) => {
+    const ea = document.getElementById(a), eb = document.getElementById(b);
+    [ea.value, eb.value] = [eb.value, ea.value];
+  });
+};
+window.addEventListener('resize', drawMap);
+['px','py','dx','dy'].forEach(id => document.getElementById(id).addEventListener('input', drawMap));
+
+loadStations();
+connectWs();
+drawMap();
+</script>
+</body>
+</html>
