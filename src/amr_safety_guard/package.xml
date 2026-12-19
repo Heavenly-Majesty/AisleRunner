@@ -2,8 +2,8 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>amr_safety_guard</name>
-  <version>0.2.0</version>
-  <description>C++17 independent hard AEB safety guard using iTTC for AMR v2.0.</description>
+  <version>0.4.0</version>
+  <description>C++17 independent hard AEB safety guard using iTTC for AisleRunner.</description>
   <maintainer email="dev@example.com">amr_dev</maintainer>
   <license>Apache-2.0</license>
 
@@ -14,8 +14,9 @@
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
 
+  <test_depend>ament_cmake_gtest</test_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>
 </package>
-
