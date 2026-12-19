@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="warehouse_choke_1p4m">
+    <physics type="ode">
+      <real_time_update_rate>1000</real_time_update_rate>
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/gazebo</namespace>
+      </ros>
+      <update_rate>20.0</update_rate>
+    </plugin>
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+
+    <model name="wall_north">
+      <static>true</static>
+      <pose>0.0000 4.1000 1.0000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>10.4000 0.2000 2.0000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>10.4000 0.2000 2.0000</size></box></geometry>
+          <material>
+            <ambient>0.38 0.40 0.44 1</ambient>
+            <diffuse>0.38 0.40 0.44 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>0.0000 -4.1000 1.0000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>10.4000 0.2000 2.0000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>10.4000 0.2000 2.0000</size></box></geometry>
+          <material>
+            <ambient>0.38 0.40 0.44 1</ambient>
+            <diffuse>0.38 0.40 0.44 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-5.1000 0.0000 1.0000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.2000 8.0000 2.0000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.2000 8.0000 2.0000</size></box></geometry>
+          <material>
+            <ambient>0.38 0.40 0.44 1</ambient>
+            <diffuse>0.38 0.40 0.44 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>5.1000 0.0000 1.0000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.2000 8.0000 2.0000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.2000 8.0000 2.0000</size></box></geometry>
+          <material>
+            <ambient>0.38 0.40 0.44 1</ambient>
+            <diffuse>0.38 0.40 0.44 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_north">
+      <static>true</static>
+      <pose>0.0000 2.3500 0.9000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.8000 3.3000 1.8000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.8000 3.3000 1.8000</size></box></geometry>
+          <material>
+            <ambient>0.52 0.56 0.62 1</ambient>
+            <diffuse>0.52 0.56 0.62 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pillar_south">
+      <static>true</static>
+      <pose>0.0000 -2.3500 0.9000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.8000 3.3000 1.8000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.8000 3.3000 1.8000</size></box></geometry>
+          <material>
+            <ambient>0.52 0.56 0.62 1</ambient>
+            <diffuse>0.52 0.56 0.62 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="deflector_w">
+      <static>true</static>
+      <pose>-2.4000 -0.8000 0.8000 0 0 0.000000</pose>
+      <link name="link">
+        <collision name="c">
+          <geometry><box><size>0.8000 1.4000 1.6000</size></box></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><box><size>0.8000 1.4000 1.6000</size></box></geometry>
+          <material>
+            <ambient>0.52 0.56 0.62 1</ambient>
+            <diffuse>0.52 0.56 0.62 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

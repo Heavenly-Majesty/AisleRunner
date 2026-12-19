@@ -13,3 +13,13 @@ log/
 *.bag
 *.db3
 *.mcap
+
+# Python 缓存与回归测试报告
+__pycache__/
+*.py[cod]
+tools/regression/reports/
+
+# Python 缓存与回归测试报告
+__pycache__/
+*.py[cod]
+tools/regression/reports/
