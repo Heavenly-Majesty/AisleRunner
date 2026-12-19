@@ -1,0 +1,21 @@
+# Goal
+geometry_msgs/PoseStamped pickup_pose
+geometry_msgs/PoseStamped dropoff_pose
+float32 dwell_sec          # 取/送货点驻留时间 (s)
+int32 loop_count           # 循环圈数 (>= 1)
+---
+# Result
+bool success
+string message
+int32 completed_loops
+float32 total_elapsed_sec
+float32[] lap_times_sec
+---
+# Feedback
+string phase               # TO_PICKUP / LOADING / TO_DROPOFF / UNLOADING / COMPLETED / CANCELED / FAILED
+int32 current_loop         # 当前圈数 (从 1 开始)
+float32 dist_to_target     # 到当前目标点距离 (m)
+float32 elapsed_sec        # 任务总耗时 (s)
+float32 current_lap_sec    # 当前圈已耗时 (s)
+string bt_state            # 当前 /bt/state
+string safety_state        # 当前 /safety_guard/state
