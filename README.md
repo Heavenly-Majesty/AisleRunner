@@ -1,3 +1,3 @@
-基于 ROS 2 Humble + Gazebo 的差速轮仓储 AMR 自主配送仿真。
+Autonomous delivery simulation for a differential-drive warehouse AMR based on ROS 2 Humble and Gazebo.
 
-实现取货到送货的自主导航、动态障碍避让与硬急停兜底、任务派发与行驶中取消、Web 实时监控，以及多地图零碰撞自动化回归验证。
+Implements autonomous pickup-to-delivery navigation, dynamic obstacle avoidance with a hard emergency-stop fallback, task dispatching and in-transit cancellation, real-time web monitoring, and automated zero-collision regression verification across multiple maps.
